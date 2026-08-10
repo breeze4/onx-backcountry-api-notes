@@ -1,16 +1,16 @@
 # onX agent-driven mapping exploration
 
-A sanitized, unofficial field guide to documenting the private web API used by the onX Backcountry Web Map.
+A concise, unofficial report about the private API used by the onX Backcountry web map.
 
-The public page explains:
+The report explains:
 
-- how a browser interaction was mapped to an API request;
-- how read-only probes established response shapes;
-- how reversible write tests were planned, verified, and restored;
-- the generic endpoint and data-model contract that was observed; and
-- what was removed before publication.
+- How tests matched one browser action to one API request.
+- How read tests identified response structures.
+- How each write test restored the initial values.
+- Which endpoints and data models the tests found.
+- Which private data the report omits.
 
-This project contains no account credentials, access tokens, cookies, or saved object IDs. With the map owner's explicit permission, the public screenshots show the named Olympics loop, its waypoints, public map geography, and route statistics. The screenshots omit account identifiers and notes that contain internal IDs.
+This project does not contain account credentials, access tokens, cookies, or saved object IDs. The map owner approved the Olympics loop screenshots. These screenshots show its waypoints, public map geography, and route statistics. They do not show account identifiers or notes that contain IDs.
 
 ## Public page
 
@@ -18,4 +18,4 @@ This project contains no account credentials, access tokens, cookies, or saved o
 
 ## Status
 
-This is independent, unofficial documentation. The interface is private, unsupported, and can change without notice. Review the applicable terms before building an integration.
+This report is independent and unofficial. The API is private and unsupported. It can change without notice. Review the applicable terms before you build an integration.

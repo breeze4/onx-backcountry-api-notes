@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="onX agent-driven mapping exploration: a field guide to browser observation, API discovery, and reversible map edits.">
+    <meta name="description" content="A report about how an agent identified and tested the private API used by the onX Backcountry web map.">
     <meta name="robots" content="index,follow">
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
@@ -15,12 +15,12 @@
 
     <header class="document-header">
       <div class="shell">
-        <p class="kicker">Agent-driven field note · Unofficial documentation</p>
+        <p class="kicker">Technical report · Unofficial documentation</p>
         <h1>onX agent-driven mapping exploration</h1>
-        <p class="dek">A practical account of how an agent mapped the private web API behind onX Backcountry, tested it with controlled changes, and produced a useful contract without publishing user data or browser secrets.</p>
+        <p class="dek">This report explains how an agent identified the private API used by onX Backcountry. It also explains how the agent tested changes, restored data, and protected account information.</p>
         <dl class="metadata" aria-label="Document metadata">
           <div><dt>Subject</dt><dd>onX Backcountry Web Map</dd></div>
-          <div><dt>Method</dt><dd>Observe, probe, reverse, verify</dd></div>
+          <div><dt>Method</dt><dd>Observe, test, restore, verify</dd></div>
           <div><dt>Status</dt><dd>Unofficial and unsupported</dd></div>
         </dl>
       </div>
@@ -29,90 +29,90 @@
     <main id="main">
       <div class="shell">
         <aside class="notice" aria-labelledby="notice-title">
-          <h2 id="notice-title">Important boundary</h2>
-          <p>This is not an onX public API or an onX-supported integration guide. The interface can change without notice. Use it only with an account and data you are authorized to access, and review the applicable terms before building an integration.</p>
+          <h2 id="notice-title">Use limits</h2>
+          <p>This report does not describe a public or supported onX API. onX can change the interface without notice. Use these methods only with an account and data that you have permission to access. Review the applicable terms before you build an integration.</p>
         </aside>
 
         <figure class="app-shot app-shot-hero">
           <img src="images/onx-olympics-route-overview.png" width="2110" height="1100" alt="The Olympics loop displayed in the onX Backcountry web map with blue route and line segments, red camp markers, and blue route-note markers">
-          <figcaption><span>Field view 01</span> The working Olympics loop in onX Backcountry. The route and waypoints are shown with the map owner's permission; account details and internal object IDs are not shown.</figcaption>
+          <figcaption><span>Map view 01</span> This image shows the Olympics loop in onX Backcountry. The map owner approved its publication. The image does not show account details or internal object IDs.</figcaption>
         </figure>
 
         <nav class="contents" aria-label="Contents">
           <p class="section-label">Contents</p>
           <ol>
-            <li><a href="#result">What the work produced</a></li>
-            <li><a href="#method">Discovery method</a></li>
-            <li><a href="#auth">Authentication and headers</a></li>
-            <li><a href="#contract">Observed API contract</a></li>
-            <li><a href="#models">Important data models</a></li>
-            <li><a href="#writes">Reversible write testing</a></li>
-            <li><a href="#lessons">What the agent learned</a></li>
-            <li><a href="#privacy">Public-data checklist</a></li>
+            <li><a href="#result">Results</a></li>
+            <li><a href="#method">Test method</a></li>
+            <li><a href="#auth">Authentication</a></li>
+            <li><a href="#contract">API endpoints</a></li>
+            <li><a href="#models">Data models</a></li>
+            <li><a href="#writes">Write tests</a></li>
+            <li><a href="#lessons">Findings</a></li>
+            <li><a href="#privacy">Publication controls</a></li>
           </ol>
         </nav>
 
         <section id="result" class="section">
-          <p class="section-label">01 · Result</p>
-          <h2>What the work produced</h2>
+          <p class="section-label">01 · Results</p>
+          <h2>Results</h2>
           <div class="summary">
-            <p>The result was a small local client and a living API contract. The client kept credentials outside the model context, used the same broad OAuth pattern as the web application, and supported dry runs and post-write checks. The contract recorded endpoints, request envelopes, response shapes, style values, and the inverse action for each tested write.</p>
+            <p>The work produced a local API client and an API contract. The client keeps credentials outside the model context. The contract records endpoints, request bodies, response structures, style values, and a restore action for each tested write.</p>
           </div>
-          <p>The useful deliverable was not a single captured request. It was a repeatable method for moving from one browser action to a verified contract:</p>
+          <p>The work followed these rules:</p>
           <ul class="plain-list">
-            <li>Observe the user-visible action and its network request.</li>
-            <li>Remove secrets and account data before analysis or publication.</li>
-            <li>Confirm read operations with synthetic or summarized output.</li>
-            <li>Define the inverse operation before any write test.</li>
-            <li>Verify the write in both the API and the product UI.</li>
-            <li>Run the inverse and audit the final baseline.</li>
+            <li>Match one map action to its network request.</li>
+            <li>Keep secrets and account data out of the report.</li>
+            <li>Summarize API responses. Do not print private data.</li>
+            <li>Define the restore request before each write test.</li>
+            <li>Verify each write in the API and the web app.</li>
+            <li>Restore the original values and verify the final state.</li>
           </ul>
 
           <figure class="app-shot breakout">
             <img src="images/onx-olympics-route-details.png" width="2110" height="710" loading="lazy" alt="The onX route details card beside the Olympics loop, showing its elevation graph, distance, elevation gain, and elevation loss">
-            <figcaption><span>Field view 02</span> A route is more than geometry. The product view connects the saved object to its name, elevation profile, distance, and ascent and descent totals.</figcaption>
+            <figcaption><span>Map view 02</span> The route details link the saved route to its name, elevation profile, distance, ascent, and descent.</figcaption>
           </figure>
         </section>
 
         <section id="method" class="section">
           <p class="section-label">02 · Method</p>
-          <h2>Discovery method</h2>
+          <h2>Test method</h2>
           <ol class="sequence">
             <li>
-              <h3>Capture one narrow interaction</h3>
-              <p>Start with a simple action such as changing a waypoint icon. Record a sanitized HAR or inspect the browser request. Keep the action small enough that one request can be matched to one UI change.</p>
+              <h3>Capture one action</h3>
+              <p>Start with a simple action, such as a waypoint icon change. Record a sanitized HAR file or inspect the browser request. Use an action that produces one clear request.</p>
             </li>
             <li>
-              <h3>Separate transport from product meaning</h3>
-              <p>Record the method, path, request body, response shape, identity field, and timestamp behavior. Then note what each field means in the UI.</p>
+              <h3>Record the request and its effect</h3>
+              <p>Record the HTTP method, path, request body, response structure, object ID field, and timestamp changes. Then record how each request field changes the web app.</p>
             </li>
             <li>
-              <h3>Inspect the current web client</h3>
-              <p>The shipped JavaScript bundle can reveal endpoint families, accepted enum values, request wrappers, pagination fields, and default styles. Bundle evidence is useful, but it is not proof that an operation still works.</p>
+              <h3>Inspect the web client code</h3>
+              <p>The JavaScript code can show endpoint groups, accepted values, request wrappers, pagination fields, and default styles. Use this code to plan tests. Verify each operation before you add it to the contract.</p>
             </li>
             <li>
-              <h3>Probe reads first</h3>
-              <p>List resources and summarize only response types, object keys, and counts. Do not print complete geometry, personal fields, authorization headers, or tokens.</p>
+              <h3>Test read requests first</h3>
+              <p>List resources and summarize response types, object keys, and counts. Do not print full geometry, personal fields, authorization headers, or tokens.</p>
             </li>
             <li>
-              <h3>Test a write with a known inverse</h3>
-              <p>Prefer a temporary object that can be deleted. For updates to existing content, retain the complete original object and change one field only.</p>
+              <h3>Define the restore request</h3>
+              <p>Use a temporary object when possible. Before you change existing content, save the full original object. Change only one field.</p>
             </li>
             <li>
               <h3>Verify and restore</h3>
-              <p>Re-read the object, reload the browser UI, confirm the visible result, run the inverse, and repeat the checks. Finish with a full baseline audit.</p>
+              <p>Read the object again and reload the web app. Confirm the change and send the restore request. Then read the object and reload the web app again. Compare the final data with the initial data.</p>
             </li>
           </ol>
         </section>
 
         <section id="auth" class="section">
           <p class="section-label">03 · Access</p>
-          <h2>Authentication and request headers</h2>
-          <p>The observed web application used OAuth 2.0 Authorization Code with PKCE. The local test client authenticated independently and stored its short-lived access token in a mode-restricted local cache. It did not read Chrome cookies, browser storage, or authorization headers.</p>
+          <h2>Authentication</h2>
+          <p>The web app used OAuth 2.0 Authorization Code with PKCE. The local client used separate authentication. It stored its short-lived access token in a local file that only the current user could read. It did not read Chrome cookies, browser storage, or authorization headers.</p>
 
           <div class="comparison">
             <div>
-              <h3>Safe local boundary</h3>
+              <h3>Credential controls</h3>
               <ul>
                 <li>Credentials stay in a local environment file.</li>
                 <li>The script reads the file directly.</li>
@@ -134,8 +134,8 @@ Referer: https://webmap.onxmaps.com/</code></pre>
 
         <section id="contract" class="section wide">
           <p class="section-label">04 · Contract</p>
-          <h2>Observed API surface</h2>
-          <p class="measure">The API host observed during this work was <code>https://api.production.onxmaps.com</code>. The table uses generic resource placeholders and contains no account-specific identifiers.</p>
+          <h2>Observed API endpoints</h2>
+          <p class="measure">The tests used <code>https://api.production.onxmaps.com</code> as the API host. The table uses generic placeholders and does not contain account identifiers.</p>
 
           <div class="table-wrap" tabindex="0" aria-label="Observed API endpoints">
             <table>
@@ -145,29 +145,29 @@ Referer: https://webmap.onxmaps.com/</code></pre>
               <tbody>
                 <tr><td>Profile</td><td><code>GET /v1/profile</code></td><td>Current account metadata</td><td>Read</td></tr>
                 <tr><td>Waypoints</td><td><code>GET /v1/markups/waypoints?limit=500</code></td><td>List point markups</td><td>Read</td></tr>
-                <tr><td>Waypoints</td><td><code>POST /v1/markups/waypoints</code></td><td>Create a waypoint</td><td>Temporary create/delete</td></tr>
-                <tr><td>Waypoints</td><td><code>PATCH /v1/markups/waypoints/{uuid}</code></td><td>Edit name, icon, color, notes, or geometry</td><td>Update and restore</td></tr>
-                <tr><td>Waypoints</td><td><code>DELETE /v1/markups/waypoints/{uuid}</code></td><td>Delete a waypoint</td><td>Temporary create/delete</td></tr>
+                <tr><td>Waypoints</td><td><code>POST /v1/markups/waypoints</code></td><td>Create a waypoint</td><td>Create, verify, delete</td></tr>
+                <tr><td>Waypoints</td><td><code>PATCH /v1/markups/waypoints/{uuid}</code></td><td>Edit name, icon, color, notes, or geometry</td><td>Update, verify, restore</td></tr>
+                <tr><td>Waypoints</td><td><code>DELETE /v1/markups/waypoints/{uuid}</code></td><td>Delete a waypoint</td><td>Delete temporary object</td></tr>
                 <tr><td>Lines</td><td><code>GET /v1/markups/lines?limit=500</code></td><td>List saved lines</td><td>Read</td></tr>
-                <tr><td>Lines</td><td><code>POST /v1/markups/lines</code></td><td>Create a saved line</td><td>Temporary create/delete</td></tr>
-                <tr><td>Lines</td><td><code>PUT /v1/markups/lines/{uuid}</code></td><td>Edit a saved line</td><td>Update and restore</td></tr>
-                <tr><td>Lines</td><td><code>DELETE /v1/markups/lines/{uuid}</code></td><td>Delete a saved line</td><td>Temporary create/delete</td></tr>
-                <tr><td>Tracks</td><td><code>GET /v1/markups/tracks?limit=500</code></td><td>List recorded tracks</td><td>Read only</td></tr>
-                <tr><td>Areas</td><td><code>GET /v1/markups/shapes?limit=500</code></td><td>List area shapes</td><td>Read only</td></tr>
+                <tr><td>Lines</td><td><code>POST /v1/markups/lines</code></td><td>Create a saved line</td><td>Create, verify, delete</td></tr>
+                <tr><td>Lines</td><td><code>PUT /v1/markups/lines/{uuid}</code></td><td>Edit a saved line</td><td>Update, verify, restore</td></tr>
+                <tr><td>Lines</td><td><code>DELETE /v1/markups/lines/{uuid}</code></td><td>Delete a saved line</td><td>Delete temporary object</td></tr>
+                <tr><td>Tracks</td><td><code>GET /v1/markups/tracks?limit=500</code></td><td>List recorded tracks</td><td>Read</td></tr>
+                <tr><td>Areas</td><td><code>GET /v1/markups/shapes?limit=500</code></td><td>List area shapes</td><td>Read</td></tr>
                 <tr><td>Route Builder</td><td><code>GET /v1/routing/routes?excludeSteps&amp;page[size]=50</code></td><td>List routes</td><td>Read</td></tr>
                 <tr><td>Route Builder</td><td><code>GET /v1/routing/routes/{id}</code></td><td>Read one route</td><td>Read</td></tr>
-                <tr><td>Route Builder</td><td><code>POST /v1/routing/directions</code></td><td>Calculate routing metadata without saving</td><td>Read-like calculation</td></tr>
-                <tr><td>Route Builder</td><td><code>POST /v1/routing/routes</code></td><td>Save a route</td><td>Temporary create/delete</td></tr>
-                <tr><td>Route Builder</td><td><code>PUT /v1/routing/routes/{id}</code></td><td>Edit a route</td><td>Update and restore</td></tr>
-                <tr><td>Route Builder</td><td><code>DELETE /v1/routing/routes/{id}</code></td><td>Delete a route</td><td>Temporary create/delete</td></tr>
+                <tr><td>Route Builder</td><td><code>POST /v1/routing/directions</code></td><td>Calculate route data without saving</td><td>Calculation only</td></tr>
+                <tr><td>Route Builder</td><td><code>POST /v1/routing/routes</code></td><td>Save a route</td><td>Create, verify, delete</td></tr>
+                <tr><td>Route Builder</td><td><code>PUT /v1/routing/routes/{id}</code></td><td>Edit a route</td><td>Update, verify, restore</td></tr>
+                <tr><td>Route Builder</td><td><code>DELETE /v1/routing/routes/{id}</code></td><td>Delete a route</td><td>Delete temporary object</td></tr>
                 <tr><td>Folders</td><td><code>GET /v1/content-collections?includeEntities=true</code></td><td>List folders and members</td><td>Read</td></tr>
                 <tr><td>Folders</td><td><code>GET /v1/content-collections/collection/{uuid}</code></td><td>Read one folder</td><td>Read</td></tr>
-                <tr><td>Folders</td><td><code>POST /v1/content-collections/create_content_collection</code></td><td>Create a folder</td><td>Temporary create/delete</td></tr>
-                <tr><td>Folders</td><td><code>POST /v1/content-collections/update_content_collection_metadata</code></td><td>Edit folder metadata</td><td>Update and restore</td></tr>
-                <tr><td>Folders</td><td><code>POST /v1/content-collections/add_entity</code></td><td>Add content to a folder</td><td>Add and remove</td></tr>
-                <tr><td>Folders</td><td><code>POST /v1/content-collections/remove_entity</code></td><td>Remove content from a folder</td><td>Add and remove</td></tr>
-                <tr><td>Folders</td><td><code>POST /v1/content-collections/delete_content_collection</code></td><td>Delete a folder</td><td>Temporary create/delete</td></tr>
-                <tr><td>Elevation</td><td><code>POST /v1/elevation/coords</code></td><td>Look up elevation for coordinates</td><td>Read-like calculation</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/create_content_collection</code></td><td>Create a folder</td><td>Create, verify, delete</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/update_content_collection_metadata</code></td><td>Edit folder metadata</td><td>Update, verify, restore</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/add_entity</code></td><td>Add content to a folder</td><td>Add, verify, remove</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/remove_entity</code></td><td>Remove content from a folder</td><td>Remove temporary link</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/delete_content_collection</code></td><td>Delete a folder</td><td>Delete temporary object</td></tr>
+                <tr><td>Elevation</td><td><code>POST /v1/elevation/coords</code></td><td>Look up elevation for coordinates</td><td>Calculation only</td></tr>
               </tbody>
             </table>
           </div>
@@ -175,7 +175,7 @@ Referer: https://webmap.onxmaps.com/</code></pre>
 
         <section id="models" class="section">
           <p class="section-label">05 · Models</p>
-          <h2>Important data models</h2>
+          <h2>Data models</h2>
 
           <h3>Waypoint</h3>
           <pre><code>{
@@ -218,7 +218,7 @@ Referer: https://webmap.onxmaps.com/</code></pre>
 }</code></pre>
 
           <h3>Route Builder update</h3>
-          <p>Route Builder routes are not saved lines. They use a different endpoint, an <code>id</code> instead of a line <code>uuid</code>, a CSS color string, and an encoded polyline. The update body must contain a top-level <code>data</code> wrapper.</p>
+          <p>Route Builder routes and saved lines use different API contracts. Saved lines use a <code>uuid</code>. Route Builder routes use a separate endpoint, an <code>id</code>, a CSS color string, and an encoded polyline. The update body must contain a top-level <code>data</code> wrapper.</p>
           <pre><code>{
   "data": {
     "color": "rgba(8, 122, 255, 1)",
@@ -249,47 +249,47 @@ Referer: https://webmap.onxmaps.com/</code></pre>
 
           <figure class="app-shot breakout">
             <img src="images/onx-olympics-route-editor.png" width="2110" height="880" loading="lazy" alt="The onX Route Builder editor over the Olympics loop, showing the elevation profile and color, line style, and line weight controls">
-            <figcaption><span>Field view 03</span> The Route Builder editor exposes the color, style, and weight choices that were then matched to API values. The editor was opened for this screenshot and closed without a change.</figcaption>
+            <figcaption><span>Map view 03</span> The Route Builder editor shows the color, style, and weight controls. Tests linked each control to an API value. The agent closed the editor without a change.</figcaption>
           </figure>
         </section>
 
         <section id="writes" class="section">
           <p class="section-label">06 · Safety</p>
-          <h2>Reversible write testing</h2>
-          <p>A write test was permitted only when the inverse was known first. Existing content was never used for delete tests.</p>
+          <h2>Write tests</h2>
+          <p>Each write test required a restore request before the test started. Delete tests used only temporary content.</p>
           <div class="flow" role="list" aria-label="Safe write test sequence">
             <div role="listitem"><strong>1</strong><span>Read and retain the original object.</span></div>
             <div role="listitem"><strong>2</strong><span>Define the inverse request.</span></div>
             <div role="listitem"><strong>3</strong><span>Change one field or create one temporary object.</span></div>
             <div role="listitem"><strong>4</strong><span>Re-read and reload the product UI.</span></div>
             <div role="listitem"><strong>5</strong><span>Run the inverse and verify again.</span></div>
-            <div role="listitem"><strong>6</strong><span>Audit the complete final baseline.</span></div>
+            <div role="listitem"><strong>6</strong><span>Compare the final state with the initial state.</span></div>
           </div>
           <aside class="callout">
-            <h3>What “restored” means</h3>
-            <p>The visible content and editable fields can return to their original values. Modification timestamps will usually advance because both the test and the inverse are real writes.</p>
+            <h3>Restoration limit</h3>
+            <p>The restore request returns the editable values to their initial state. The modification time changes because the test and restore requests are writes.</p>
           </aside>
         </section>
 
         <section id="lessons" class="section">
           <p class="section-label">07 · Findings</p>
-          <h2>What the agent learned</h2>
+          <h2>Findings</h2>
           <dl class="findings">
-            <div><dt>The browser can be stale.</dt><dd>After an external API write, the web application can retain its in-memory model. Reload before visual verification.</dd></div>
-            <div><dt>Similar map objects can have different contracts.</dt><dd>Saved lines and Route Builder routes use different endpoints, identifiers, color types, and geometry encodings.</dd></div>
-            <div><dt>Request envelopes matter.</dt><dd>A Route Builder update without the required <code>data</code> wrapper was rejected with HTTP 422 and made no change.</dd></div>
-            <div><dt>The UI may not expose every inverse.</dt><dd>An empty folder note did not submit through the observed UI state. Sending the complete folder object with <code>notes: null</code> restored the original empty state.</dd></div>
-            <div><dt>Bundle evidence is a lead, not a guarantee.</dt><dd>Some endpoint families and alternate paths were visible in the client bundle but were not called. The contract marks them untested rather than presenting them as verified.</dd></div>
+            <div><dt>The browser can show old data.</dt><dd>After an API write, the web app can keep an old object in memory. Reload the page before a visual check.</dd></div>
+            <div><dt>Similar map objects can use different contracts.</dt><dd>Saved lines and Route Builder routes use different endpoints, identifiers, color formats, and geometry formats.</dd></div>
+            <div><dt>Request wrappers are required.</dt><dd>The API rejected a Route Builder update without the required <code>data</code> wrapper. It returned HTTP 422 and made no change.</dd></div>
+            <div><dt>Some restore requests require the API.</dt><dd>The web app did not send an empty folder note. A complete folder request with <code>notes: null</code> restored the initial value.</dd></div>
+            <div><dt>Client code is supporting evidence.</dt><dd>The client code contained endpoints that the tests did not call. The contract marks these endpoints as untested.</dd></div>
           </dl>
 
-          <h3>Intentionally not tested</h3>
-          <p>Write operations for tracks and areas, sharing, photo attachments, permission changes, bulk deletion, and deletion of existing user content remained outside the test scope.</p>
+          <h3>Out of scope</h3>
+          <p>The tests did not change tracks, areas, sharing settings, photo attachments, or permissions. They did not use bulk deletion or delete existing user content.</p>
         </section>
 
         <section id="privacy" class="section">
           <p class="section-label">08 · Publication</p>
-          <h2>Public-data checklist</h2>
-          <p>This page is derived from a private working contract, but it does not publish the private contract itself. Before publication, the following data classes were removed or replaced:</p>
+          <h2>Publication controls</h2>
+          <p>This page comes from private working notes. It does not publish those notes. The publication process removed or replaced these data:</p>
           <ul class="checklist">
             <li>Account email, name, profile ID, and role data</li>
             <li>OAuth codes, access tokens, cookies, and browser storage</li>
@@ -300,17 +300,17 @@ Referer: https://webmap.onxmaps.com/</code></pre>
             <li>Local file paths and credential-file contents</li>
           </ul>
           <aside class="callout">
-            <h3>Explicit screenshot exception</h3>
-            <p>The map owner approved publication of the Olympics loop screenshots. They show the route name, public geography, route statistics, and waypoint locations. They do not show credentials, account identifiers, saved object IDs, or ID-bearing notes.</p>
+            <h3>Approved screenshots</h3>
+            <p>The map owner approved the Olympics loop screenshots. They show the route name, public geography, route statistics, and waypoint locations. They do not show credentials, account identifiers, saved object IDs, or notes that contain IDs.</p>
           </aside>
-          <p class="closing">Outside these approved screenshots, the public artifact keeps only generic endpoint paths, synthetic payloads, observed enum values, and the verification method.</p>
+          <p class="closing">All other examples use generic endpoint paths, synthetic request bodies, observed values, and the documented test method.</p>
         </section>
       </div>
     </main>
 
     <footer>
       <div class="shell">
-        <p>Independent technical field note. Not affiliated with or endorsed by onX.</p>
+        <p>Independent technical report. onX does not sponsor or endorse this report.</p>
       </div>
     </footer>
   </body>

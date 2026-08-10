@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A sanitized field guide to documenting an undocumented web API through browser observation, read-only probes, and reversible write tests.">
+    <meta name="robots" content="index,follow">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+    <title>Documenting an Undocumented Map API</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="document-header">
+      <div class="shell">
+        <p class="kicker">Sanitized field note · Unofficial documentation</p>
+        <h1>Documenting an undocumented map API</h1>
+        <p class="dek">A practical account of how an agent mapped the private web API behind onX Backcountry, tested it with controlled changes, and produced a useful contract without publishing user data or browser secrets.</p>
+        <dl class="metadata" aria-label="Document metadata">
+          <div><dt>Subject</dt><dd>onX Backcountry Web Map</dd></div>
+          <div><dt>Method</dt><dd>Observe, probe, reverse, verify</dd></div>
+          <div><dt>Status</dt><dd>Unofficial and unsupported</dd></div>
+        </dl>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="shell">
+        <aside class="notice" aria-labelledby="notice-title">
+          <h2 id="notice-title">Important boundary</h2>
+          <p>This is not an onX public API or an onX-supported integration guide. The interface can change without notice. Use it only with an account and data you are authorized to access, and review the applicable terms before building an integration.</p>
+        </aside>
+
+        <nav class="contents" aria-label="Contents">
+          <p class="section-label">Contents</p>
+          <ol>
+            <li><a href="#result">What the work produced</a></li>
+            <li><a href="#method">Discovery method</a></li>
+            <li><a href="#auth">Authentication and headers</a></li>
+            <li><a href="#contract">Observed API contract</a></li>
+            <li><a href="#models">Important data models</a></li>
+            <li><a href="#writes">Reversible write testing</a></li>
+            <li><a href="#lessons">What the agent learned</a></li>
+            <li><a href="#privacy">Public-data checklist</a></li>
+          </ol>
+        </nav>
+
+        <section id="result" class="section">
+          <p class="section-label">01 · Result</p>
+          <h2>What the work produced</h2>
+          <div class="summary">
+            <p>The result was a small local client and a living API contract. The client kept credentials outside the model context, used the same broad OAuth pattern as the web application, and supported dry runs and post-write checks. The contract recorded endpoints, request envelopes, response shapes, style values, and the inverse action for each tested write.</p>
+          </div>
+          <p>The useful deliverable was not a single captured request. It was a repeatable method for moving from one browser action to a verified contract:</p>
+          <ul class="plain-list">
+            <li>Observe the user-visible action and its network request.</li>
+            <li>Remove secrets and account data before analysis or publication.</li>
+            <li>Confirm read operations with synthetic or summarized output.</li>
+            <li>Define the inverse operation before any write test.</li>
+            <li>Verify the write in both the API and the product UI.</li>
+            <li>Run the inverse and audit the final baseline.</li>
+          </ul>
+        </section>
+
+        <section id="method" class="section">
+          <p class="section-label">02 · Method</p>
+          <h2>Discovery method</h2>
+          <ol class="sequence">
+            <li>
+              <h3>Capture one narrow interaction</h3>
+              <p>Start with a simple action such as changing a waypoint icon. Record a sanitized HAR or inspect the browser request. Keep the action small enough that one request can be matched to one UI change.</p>
+            </li>
+            <li>
+              <h3>Separate transport from product meaning</h3>
+              <p>Record the method, path, request body, response shape, identity field, and timestamp behavior. Then note what each field means in the UI.</p>
+            </li>
+            <li>
+              <h3>Inspect the current web client</h3>
+              <p>The shipped JavaScript bundle can reveal endpoint families, accepted enum values, request wrappers, pagination fields, and default styles. Bundle evidence is useful, but it is not proof that an operation still works.</p>
+            </li>
+            <li>
+              <h3>Probe reads first</h3>
+              <p>List resources and summarize only response types, object keys, and counts. Do not print complete geometry, personal fields, authorization headers, or tokens.</p>
+            </li>
+            <li>
+              <h3>Test a write with a known inverse</h3>
+              <p>Prefer a temporary object that can be deleted. For updates to existing content, retain the complete original object and change one field only.</p>
+            </li>
+            <li>
+              <h3>Verify and restore</h3>
+              <p>Re-read the object, reload the browser UI, confirm the visible result, run the inverse, and repeat the checks. Finish with a full baseline audit.</p>
+            </li>
+          </ol>
+        </section>
+
+        <section id="auth" class="section">
+          <p class="section-label">03 · Access</p>
+          <h2>Authentication and request headers</h2>
+          <p>The observed web application used OAuth 2.0 Authorization Code with PKCE. The local test client authenticated independently and stored its short-lived access token in a mode-restricted local cache. It did not read Chrome cookies, browser storage, or authorization headers.</p>
+
+          <div class="comparison">
+            <div>
+              <h3>Safe local boundary</h3>
+              <ul>
+                <li>Credentials stay in a local environment file.</li>
+                <li>The script reads the file directly.</li>
+                <li>Tokens are never included in normal output.</li>
+                <li>The model receives summaries, not secrets.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Observed API headers</h3>
+              <pre><code>Authorization: Bearer &lt;access-token&gt;
+ONX-Application-Id: backcountry
+ONX-Application-Platform: web
+ONX-Application-Version: &lt;observed-version&gt;
+Origin: https://webmap.onxmaps.com
+Referer: https://webmap.onxmaps.com/</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="contract" class="section wide">
+          <p class="section-label">04 · Contract</p>
+          <h2>Observed API surface</h2>
+          <p class="measure">The API host observed during this work was <code>https://api.production.onxmaps.com</code>. The table uses generic resource placeholders and contains no account-specific identifiers.</p>
+
+          <div class="table-wrap" tabindex="0" aria-label="Observed API endpoints">
+            <table>
+              <thead>
+                <tr><th>Resource</th><th>Method and path</th><th>Observed use</th><th>Test status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Profile</td><td><code>GET /v1/profile</code></td><td>Current account metadata</td><td>Read</td></tr>
+                <tr><td>Waypoints</td><td><code>GET /v1/markups/waypoints?limit=500</code></td><td>List point markups</td><td>Read</td></tr>
+                <tr><td>Waypoints</td><td><code>POST /v1/markups/waypoints</code></td><td>Create a waypoint</td><td>Temporary create/delete</td></tr>
+                <tr><td>Waypoints</td><td><code>PATCH /v1/markups/waypoints/{uuid}</code></td><td>Edit name, icon, color, notes, or geometry</td><td>Update and restore</td></tr>
+                <tr><td>Waypoints</td><td><code>DELETE /v1/markups/waypoints/{uuid}</code></td><td>Delete a waypoint</td><td>Temporary create/delete</td></tr>
+                <tr><td>Lines</td><td><code>GET /v1/markups/lines?limit=500</code></td><td>List saved lines</td><td>Read</td></tr>
+                <tr><td>Lines</td><td><code>POST /v1/markups/lines</code></td><td>Create a saved line</td><td>Temporary create/delete</td></tr>
+                <tr><td>Lines</td><td><code>PUT /v1/markups/lines/{uuid}</code></td><td>Edit a saved line</td><td>Update and restore</td></tr>
+                <tr><td>Lines</td><td><code>DELETE /v1/markups/lines/{uuid}</code></td><td>Delete a saved line</td><td>Temporary create/delete</td></tr>
+                <tr><td>Tracks</td><td><code>GET /v1/markups/tracks?limit=500</code></td><td>List recorded tracks</td><td>Read only</td></tr>
+                <tr><td>Areas</td><td><code>GET /v1/markups/shapes?limit=500</code></td><td>List area shapes</td><td>Read only</td></tr>
+                <tr><td>Route Builder</td><td><code>GET /v1/routing/routes?excludeSteps&amp;page[size]=50</code></td><td>List routes</td><td>Read</td></tr>
+                <tr><td>Route Builder</td><td><code>GET /v1/routing/routes/{id}</code></td><td>Read one route</td><td>Read</td></tr>
+                <tr><td>Route Builder</td><td><code>POST /v1/routing/directions</code></td><td>Calculate routing metadata without saving</td><td>Read-like calculation</td></tr>
+                <tr><td>Route Builder</td><td><code>POST /v1/routing/routes</code></td><td>Save a route</td><td>Temporary create/delete</td></tr>
+                <tr><td>Route Builder</td><td><code>PUT /v1/routing/routes/{id}</code></td><td>Edit a route</td><td>Update and restore</td></tr>
+                <tr><td>Route Builder</td><td><code>DELETE /v1/routing/routes/{id}</code></td><td>Delete a route</td><td>Temporary create/delete</td></tr>
+                <tr><td>Folders</td><td><code>GET /v1/content-collections?includeEntities=true</code></td><td>List folders and members</td><td>Read</td></tr>
+                <tr><td>Folders</td><td><code>GET /v1/content-collections/collection/{uuid}</code></td><td>Read one folder</td><td>Read</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/create_content_collection</code></td><td>Create a folder</td><td>Temporary create/delete</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/update_content_collection_metadata</code></td><td>Edit folder metadata</td><td>Update and restore</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/add_entity</code></td><td>Add content to a folder</td><td>Add and remove</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/remove_entity</code></td><td>Remove content from a folder</td><td>Add and remove</td></tr>
+                <tr><td>Folders</td><td><code>POST /v1/content-collections/delete_content_collection</code></td><td>Delete a folder</td><td>Temporary create/delete</td></tr>
+                <tr><td>Elevation</td><td><code>POST /v1/elevation/coords</code></td><td>Look up elevation for coordinates</td><td>Read-like calculation</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="models" class="section">
+          <p class="section-label">05 · Models</p>
+          <h2>Important data models</h2>
+
+          <h3>Waypoint</h3>
+          <pre><code>{
+  "uuid": "&lt;random-uuid&gt;",
+  "name": "Example waypoint",
+  "color": [8, 122, 255, 1],
+  "geo_json": {
+    "type": "Feature",
+    "properties": {"icon": "Trailhead"},
+    "geometry": {
+      "type": "Point",
+      "coordinates": ["LONGITUDE", "LATITUDE", "ELEVATION"]
+    }
+  },
+  "notes": "",
+  "type": "waypoint",
+  "created_at": "&lt;timestamp&gt;",
+  "updated_at": "&lt;timestamp&gt;"
+}</code></pre>
+
+          <h3>Saved line</h3>
+          <pre><code>{
+  "uuid": "&lt;random-uuid&gt;",
+  "name": "Example line",
+  "application": "backcountry",
+  "geo_json": {
+    "type": "Feature",
+    "properties": {
+      "color": [8, 122, 255, 1],
+      "style": "dash",
+      "weight": "normal",
+      "free_hand": false
+    },
+    "geometry": {
+      "type": "LineString",
+      "coordinates": [["LONGITUDE", "LATITUDE"], ["LONGITUDE", "LATITUDE"]]
+    }
+  },
+  "type": "line"
+}</code></pre>
+
+          <h3>Route Builder update</h3>
+          <p>Route Builder routes are not saved lines. They use a different endpoint, an <code>id</code> instead of a line <code>uuid</code>, a CSS color string, and an encoded polyline. The update body must contain a top-level <code>data</code> wrapper.</p>
+          <pre><code>{
+  "data": {
+    "color": "rgba(8, 122, 255, 1)",
+    "name": "Example route",
+    "notes": "",
+    "deleted": false,
+    "route": {"geometry": "&lt;encoded-polyline&gt;"},
+    "style": "dash",
+    "weight": "normal",
+    "createdAt": "&lt;timestamp&gt;",
+    "lastModifiedAt": "&lt;timestamp&gt;"
+  }
+}</code></pre>
+
+          <h3>Styles and known icons</h3>
+          <div class="table-wrap" tabindex="0" aria-label="Style values and icons">
+            <table>
+              <thead><tr><th>Field</th><th>Observed values</th></tr></thead>
+              <tbody>
+                <tr><td>Line and route style</td><td><code>solid</code>, <code>dash</code>, <code>dot</code></td></tr>
+                <tr><td>Line and route weight</td><td><code>thin</code>, <code>normal</code>, <code>thick</code></td></tr>
+                <tr><td>Waypoint or line blue</td><td><code>[8, 122, 255, 1]</code></td></tr>
+                <tr><td>Route blue</td><td><code>rgba(8, 122, 255, 1)</code></td></tr>
+                <tr><td>Example icons</td><td><code>Camp</code>, <code>Campground</code>, <code>Crossing</code>, <code>Footbridge</code>, <code>Hazard</code>, <code>Potable Water</code>, <code>Shelter</code>, <code>Summit</code>, <code>Trailhead</code>, <code>View</code>, <code>Water Source</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="writes" class="section">
+          <p class="section-label">06 · Safety</p>
+          <h2>Reversible write testing</h2>
+          <p>A write test was permitted only when the inverse was known first. Existing content was never used for delete tests.</p>
+          <div class="flow" role="list" aria-label="Safe write test sequence">
+            <div role="listitem"><strong>1</strong><span>Read and retain the original object.</span></div>
+            <div role="listitem"><strong>2</strong><span>Define the inverse request.</span></div>
+            <div role="listitem"><strong>3</strong><span>Change one field or create one temporary object.</span></div>
+            <div role="listitem"><strong>4</strong><span>Re-read and reload the product UI.</span></div>
+            <div role="listitem"><strong>5</strong><span>Run the inverse and verify again.</span></div>
+            <div role="listitem"><strong>6</strong><span>Audit the complete final baseline.</span></div>
+          </div>
+          <aside class="callout">
+            <h3>What “restored” means</h3>
+            <p>The visible content and editable fields can return to their original values. Modification timestamps will usually advance because both the test and the inverse are real writes.</p>
+          </aside>
+        </section>
+
+        <section id="lessons" class="section">
+          <p class="section-label">07 · Findings</p>
+          <h2>What the agent learned</h2>
+          <dl class="findings">
+            <div><dt>The browser can be stale.</dt><dd>After an external API write, the web application can retain its in-memory model. Reload before visual verification.</dd></div>
+            <div><dt>Similar map objects can have different contracts.</dt><dd>Saved lines and Route Builder routes use different endpoints, identifiers, color types, and geometry encodings.</dd></div>
+            <div><dt>Request envelopes matter.</dt><dd>A Route Builder update without the required <code>data</code> wrapper was rejected with HTTP 422 and made no change.</dd></div>
+            <div><dt>The UI may not expose every inverse.</dt><dd>An empty folder note did not submit through the observed UI state. Sending the complete folder object with <code>notes: null</code> restored the original empty state.</dd></div>
+            <div><dt>Bundle evidence is a lead, not a guarantee.</dt><dd>Some endpoint families and alternate paths were visible in the client bundle but were not called. The contract marks them untested rather than presenting them as verified.</dd></div>
+          </dl>
+
+          <h3>Intentionally not tested</h3>
+          <p>Write operations for tracks and areas, sharing, photo attachments, permission changes, bulk deletion, and deletion of existing user content remained outside the test scope.</p>
+        </section>
+
+        <section id="privacy" class="section">
+          <p class="section-label">08 · Publication</p>
+          <h2>Public-data checklist</h2>
+          <p>This page is derived from a private working contract, but it does not publish the private contract itself. Before publication, the following data classes were removed or replaced:</p>
+          <ul class="checklist">
+            <li>Account email, name, profile ID, and role data</li>
+            <li>OAuth codes, access tokens, cookies, and browser storage</li>
+            <li>HAR request headers and captured authorization values</li>
+            <li>Route, folder, waypoint, and campsite names</li>
+            <li>Saved object IDs and collection IDs</li>
+            <li>Real map coordinates, elevation samples, and geometry</li>
+            <li>Account-specific content counts and activity timestamps</li>
+            <li>Local file paths and credential-file contents</li>
+          </ul>
+          <p class="closing">The public artifact keeps only generic endpoint paths, synthetic payloads, observed enum values, and the verification method.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="shell">
+        <p>Independent technical field note. Not affiliated with or endorsed by onX.</p>
+      </div>
+    </footer>
+  </body>
+</html>

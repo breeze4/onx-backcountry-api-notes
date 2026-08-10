@@ -33,6 +33,11 @@
           <p>This is not an onX public API or an onX-supported integration guide. The interface can change without notice. Use it only with an account and data you are authorized to access, and review the applicable terms before building an integration.</p>
         </aside>
 
+        <figure class="app-shot app-shot-hero">
+          <img src="images/onx-olympics-route-overview.png" width="2110" height="1100" alt="The Olympics loop displayed in the onX Backcountry web map with blue route and line segments, red camp markers, and blue route-note markers">
+          <figcaption><span>Field view 01</span> The working Olympics loop in onX Backcountry. The route and waypoints are shown with the map owner's permission; account details and internal object IDs are not shown.</figcaption>
+        </figure>
+
         <nav class="contents" aria-label="Contents">
           <p class="section-label">Contents</p>
           <ol>
@@ -62,6 +67,11 @@
             <li>Verify the write in both the API and the product UI.</li>
             <li>Run the inverse and audit the final baseline.</li>
           </ul>
+
+          <figure class="app-shot breakout">
+            <img src="images/onx-olympics-route-details.png" width="2110" height="710" loading="lazy" alt="The onX route details card beside the Olympics loop, showing its elevation graph, distance, elevation gain, and elevation loss">
+            <figcaption><span>Field view 02</span> A route is more than geometry. The product view connects the saved object to its name, elevation profile, distance, and ascent and descent totals.</figcaption>
+          </figure>
         </section>
 
         <section id="method" class="section">
@@ -236,6 +246,11 @@ Referer: https://webmap.onxmaps.com/</code></pre>
               </tbody>
             </table>
           </div>
+
+          <figure class="app-shot breakout">
+            <img src="images/onx-olympics-route-editor.png" width="2110" height="880" loading="lazy" alt="The onX Route Builder editor over the Olympics loop, showing the elevation profile and color, line style, and line weight controls">
+            <figcaption><span>Field view 03</span> The Route Builder editor exposes the color, style, and weight choices that were then matched to API values. The editor was opened for this screenshot and closed without a change.</figcaption>
+          </figure>
         </section>
 
         <section id="writes" class="section">
@@ -279,13 +294,16 @@ Referer: https://webmap.onxmaps.com/</code></pre>
             <li>Account email, name, profile ID, and role data</li>
             <li>OAuth codes, access tokens, cookies, and browser storage</li>
             <li>HAR request headers and captured authorization values</li>
-            <li>Route, folder, waypoint, and campsite names</li>
-            <li>Saved object IDs and collection IDs</li>
-            <li>Real map coordinates, elevation samples, and geometry</li>
-            <li>Account-specific content counts and activity timestamps</li>
+            <li>Saved object IDs, collection IDs, and ID-bearing notes</li>
+            <li>Other private maps, folders, routes, and waypoints</li>
+            <li>Account-specific profile data and private activity history</li>
             <li>Local file paths and credential-file contents</li>
           </ul>
-          <p class="closing">The public artifact keeps only generic endpoint paths, synthetic payloads, observed enum values, and the verification method.</p>
+          <aside class="callout">
+            <h3>Explicit screenshot exception</h3>
+            <p>The map owner approved publication of the Olympics loop screenshots. They show the route name, public geography, route statistics, and waypoint locations. They do not show credentials, account identifiers, saved object IDs, or ID-bearing notes.</p>
+          </aside>
+          <p class="closing">Outside these approved screenshots, the public artifact keeps only generic endpoint paths, synthetic payloads, observed enum values, and the verification method.</p>
         </section>
       </div>
     </main>

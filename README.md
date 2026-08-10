@@ -10,7 +10,7 @@ The public page explains:
 - the generic endpoint and data-model contract that was observed; and
 - what was removed before publication.
 
-This project contains no account data, access tokens, cookies, saved object IDs, real route names, or real map geometry.
+This project contains no account credentials, access tokens, cookies, or saved object IDs. With the map owner's explicit permission, the public screenshots show the named Olympics loop, its waypoints, public map geography, and route statistics. The screenshots omit account identifiers and notes that contain internal IDs.
 
 ## Public page
 

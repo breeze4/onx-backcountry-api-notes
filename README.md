@@ -1,6 +1,6 @@
-# onX agent-driven mapping exploration
+# onX agent driven API usage to build a route map
 
-A concise, unofficial report about the private API used by the onX Backcountry web map.
+This unofficial report explains how an agent used the private API to make and edit an onX Backcountry route map.
 
 The report explains:
 
